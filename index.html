@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jumanji | Welcome</title>
+
+  <!-- ===================== STYLES ===================== -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+    }
+
+    .center {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .box {
+      background: #ffffff;
+      padding: 30px;
+      width: 360px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    h1 { margin-bottom: 5px; }
+
+    h2 {
+      font-weight: bold;
+      text-decoration: underline;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button:hover { background: #0056b3; }
+
+    .link {
+      margin-top: 15px;
+      color: #007bff;
+      cursor: pointer;
+    }
+
+    .hidden { display: none; }
+
+    #regError { color: red; margin-top: 10px; }
+
+    #passwordStrength { margin-top: 5px; font-weight: bold; }
+    #passwordRules li { color: red; }
+    #passwordRules li.valid { color: green; }
+    .weak { color: red; }
+    .medium { color: orange; }
+    .strong { color: green; }
+  </style>
+</head>
+<body>
+
+<!-- ===================== LOGIN PAGE ===================== -->
+<div class="center" id="loginPage">
+  <div class="box">
+    <h1>JUMANJI</h1>
+    <h2>Welcome to Jumanji</h2>
+
+    <input type="text" id="loginUsername" placeholder="Email or Phone" />
+    <div style="position:relative;">
+    <input type="password" id="loginPassword" placeholder="Password" />
+    <span onclick="togglePassword('loginPassword', this)" style="position:absolute; right:10px; top:12px; cursor:pointer; font-size:14px;">👁️</span>
+  </div>
+
+    <label style="font-size:14px; display:block; margin-top:8px;">
+      <input type="checkbox" id="rememberMe" /> Remember username & password
+    </label>
+
+    <button onclick="login()">Sign In</button>
+
+    <div class="link" onclick="goToRegister()">Don't have a profile? Register</div>
+  </div>
+</div>
+
+<!-- ===================== REGISTER PAGE ===================== -->
+<div class="center hidden" id="registerPage">
+  <div class="box">
+    <h1>JUMANJI</h1>
+    <h2>Create Account</h2>
+
+    <input type="text" id="regName" placeholder="Name" />
+    <input type="text" id="regSurname" placeholder="Surname" />
+    <input type="text" id="regUsername" placeholder="Email or Phone" />
+
+    <div style="position:relative;">
+    <input type="password" id="regPassword" placeholder="Password" oninput="checkPasswordStrength()" />
+    <span onclick="togglePassword('regPassword', this)" style="position:absolute; right:10px; top:12px; cursor:pointer; font-size:14px;">👁️</span>
+  </div>
+    <div id="passwordStrength"></div>
+
+    <div style="position:relative;">
+    <input type="password" id="regConfirmPassword" placeholder="Confirm Password" />
+    <span onclick="togglePassword('regConfirmPassword', this)" style="position:absolute; right:10px; top:12px; cursor:pointer; font-size:14px;">👁️</span>
+  </div>
+
+    <ul id="passwordRules" style="text-align:left; font-size:14px; margin-top:10px;">
+      <li id="rule-length">Minimum of 8 characters</li>
+      <li id="rule-upper">At least one uppercase letter</li>
+      <li id="rule-lower">At least one lowercase letter</li>
+      <li id="rule-number">At least one number</li>
+      <li id="rule-special">At least one special character (!@#$%^&*)</li>
+    </ul>
+    <div id="regError"></div>
+
+    <button onclick="register()">Register</button>
+    <div class="link" onclick="goToLogin()">Already have an account? Sign in</div>
+  </div>
+</div>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div class="center hidden" id="dashboardPage">
+  <div class="box">
+    <h1>Welcome</h1>
+    <h2 id="userWelcome"></h2>
+    <button onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<!-- ===================== SCRIPT ===================== -->
+<script>
+  /* ---------- Load remembered credentials ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('rememberedCredentials');
+
+    if (saved) {
+      const creds = JSON.parse(saved);
+      loginUsername.value = creds.username;
+      loginPassword.value = creds.password;
+      rememberMe.checked = true;
+    }
+  });
+
+  /* ---------- Page Navigation ---------- */
+  function goToRegister() {
+    loginPage.classList.add('hidden');
+    registerPage.classList.remove('hidden');
+  }
+
+  function goToLogin() {
+    registerPage.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+  }
+
+  /* ---------- Password Strength ---------- */
+ function checkPasswordStrength() {
+  const password = regPassword.value;
+  const box = passwordStrength;
+
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSpecial = /[!@#$%^&*]/.test(password);
+  const hasLength = password.length >= 8;
+
+  toggleRule('rule-length', hasLength);
+  toggleRule('rule-upper', hasUpper);
+  toggleRule('rule-lower', hasLower);
+  toggleRule('rule-number', hasNumber);
+  toggleRule('rule-special', hasSpecial);
+
+  if (hasLength && hasUpper && hasLower && hasNumber && hasSpecial) {
+    box.textContent = 'Strong';
+    box.className = 'strong';
+  } else if (hasLength && hasUpper && hasLower && hasNumber) {
+    box.textContent = 'Medium';
+    box.className = 'medium';
+  } else {
+    box.textContent = 'Weak';
+    box.className = 'weak';
+  }
+}
+
+function toggleRule(id, condition) {
+  const rule = document.getElementById(id);
+  if (condition) {
+    rule.classList.add('valid');
+  } else {
+    rule.classList.remove('valid');
+  }
+}
+
+  /* ---------- Register User ---------- */
+  function register() {
+    const name = regName.value;
+    const surname = regSurname.value;
+    const username = regUsername.value;
+    const password = regPassword.value;
+    const confirm = regConfirmPassword.value;
+
+    regError.textContent = '';
+
+    if (!name || !surname || !username || !password || !confirm) {
+      regError.textContent = 'Please fill in all fields.';
+      return;
+    }
+
+    if (password !== confirm) {
+      regError.textContent = 'Passwords do not match.';
+      return;
+    }
+
+    if (localStorage.getItem(username)) {
+      regError.textContent = 'User already exists.';
+      return;
+    }
+
+    localStorage.setItem(username, JSON.stringify({ name, surname, password }));
+    alert('Registration successful');
+    goToLogin();
+  }
+
+  /* ---------- Login User ---------- */
+  function login() {
+    const username = loginUsername.value;
+    const password = loginPassword.value;
+
+    const stored = localStorage.getItem(username);
+    if (!stored) {
+      alert('User not found');
+      return;
+    }
+
+    const user = JSON.parse(stored);
+    if (user.password !== password) {
+      alert('Incorrect password');
+      return;
+    }
+
+    if (rememberMe.checked) {
+      localStorage.setItem('rememberedCredentials', JSON.stringify({ username, password }));
+    } else {
+      localStorage.removeItem('rememberedCredentials');
+    }
+
+    loginPage.classList.add('hidden');
+    dashboardPage.classList.remove('hidden');
+    userWelcome.textContent = user.name + ' ' + user.surname;
+  }
+
+  /* ---------- Toggle Password Visibility ---------- */
+  function togglePassword(inputId, icon) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      icon.textContent = '👁️';
+    }
+  }
+
+  /* ---------- Logout ---------- */
+  function logout() {
+    dashboardPage.classList.add('hidden');
+    loginPage.classList.remove('hidden');
+    loginPassword.value = '';
+  }
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
